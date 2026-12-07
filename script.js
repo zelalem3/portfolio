@@ -1,54 +1,73 @@
-// Theme toggle
-const themeToggle = document.getElementById('themeToggle');
-const html = document.documentElement;
+(() => {
+  const root = document.documentElement;
+  const nav = document.getElementById("nav");
+  const menuToggle = document.getElementById("menuToggle");
+  const navLinks = document.getElementById("navLinks");
+  const themeToggle = document.getElementById("themeToggle");
 
-// Load saved theme or prefer system
-const savedTheme = localStorage.getItem('theme');
-if (savedTheme) {
-  html.setAttribute('data-theme', savedTheme);
-} else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-  html.setAttribute('data-theme', 'light');
-}
+  const storedTheme = localStorage.getItem("theme");
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+  const initialTheme = storedTheme || (prefersLight ? "light" : "dark");
+  root.setAttribute("data-theme", initialTheme);
 
-themeToggle.addEventListener('click', () => {
-  const current = html.getAttribute('data-theme');
-  const next = current === 'light' ? 'dark' : 'light';
-  html.setAttribute('data-theme', next);
-  localStorage.setItem('theme', next);
-});
-
-// Mobile menu
-const menuToggle = document.getElementById('menuToggle');
-const navLinks = document.querySelector('.nav-links');
-
-menuToggle.addEventListener('click', () => {
-  navLinks.classList.toggle('open');
-});
-
-// Close menu when clicking a link
-navLinks.querySelectorAll('a').forEach(link => {
-  link.addEventListener('click', () => {
-    navLinks.classList.remove('open');
+  themeToggle?.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
   });
-});
 
-// Smooth active state (optional enhancement)
-const sections = document.querySelectorAll('section, header');
-const navItems = document.querySelectorAll('.nav-links a');
+  menuToggle?.addEventListener("click", () => {
+    const open = navLinks?.classList.toggle("open");
+    menuToggle.classList.toggle("open", !!open);
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  });
 
-window.addEventListener('scroll', () => {
-  let current = '';
-  sections.forEach(section => {
-    const sectionTop = section.offsetTop;
-    if (scrollY >= sectionTop - 100) {
-      current = section.getAttribute('id');
+  navLinks?.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navLinks.classList.remove("open");
+      menuToggle?.classList.remove("open");
+      menuToggle?.setAttribute("aria-label", "Open menu");
+    });
+  });
+
+  const onScroll = () => {
+    nav?.classList.toggle("scrolled", window.scrollY > 12);
+  };
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  const sections = [...document.querySelectorAll("section[id], header[id]")];
+  const links = [...document.querySelectorAll(".nav-links a")];
+
+  const setActive = () => {
+    const y = window.scrollY + 120;
+    let current = sections[0]?.id;
+    for (const section of sections) {
+      if (section.offsetTop <= y) current = section.id;
     }
-  });
+    links.forEach((link) => {
+      link.classList.toggle("active", link.getAttribute("href") === `#${current}`);
+    });
+  };
+  setActive();
+  window.addEventListener("scroll", setActive, { passive: true });
 
-  navItems.forEach(item => {
-    item.classList.remove('active');
-    if (item.getAttribute('href') === `#${current}`) {
-      item.classList.add('active');
-    }
-  });
-});
+  const revealTargets = document.querySelectorAll(
+    ".section-title, .about-grid, .expertise-card, .project, .skill-group, .edu-item, .contact-inner"
+  );
+  revealTargets.forEach((el) => el.classList.add("reveal"));
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+  );
+
+  revealTargets.forEach((el) => observer.observe(el));
+})();
