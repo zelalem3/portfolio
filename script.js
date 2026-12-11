@@ -52,6 +52,24 @@
   setActive();
   window.addEventListener("scroll", setActive, { passive: true });
 
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll(".project").forEach((project) => {
+      project.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
+        const bounds = project.getBoundingClientRect();
+        const x = ((event.clientX - bounds.left) / bounds.width) * 100;
+        const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+        project.style.setProperty("--pointer-x", `${x}%`);
+        project.style.setProperty("--pointer-y", `${y}%`);
+      });
+
+      project.addEventListener("pointerleave", () => {
+        project.style.removeProperty("--pointer-x");
+        project.style.removeProperty("--pointer-y");
+      });
+    });
+  }
+
   const revealTargets = document.querySelectorAll(
     ".section-title, .about-grid, .expertise-card, .project, .skill-group, .edu-item, .contact-inner"
   );
@@ -60,10 +78,7 @@
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
+        entry.target.classList.toggle("visible", entry.isIntersecting);
       });
     },
     { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
